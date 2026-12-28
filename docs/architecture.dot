@@ -1,0 +1,30 @@
+digraph G {
+  graph [rankdir=LR, dpi=130, fontname="DejaVu Sans", nodesep=0.45, ranksep=0.9, compound=true]
+  node [shape=box, fontname="DejaVu Sans", fontsize=11, margin="0.18,0.1"]
+  edge [fontname="DejaVu Sans", fontsize=9]
+  browser [label="Браузер\nслушатель, преподаватель"]
+  app [label="Приложение (Java)\nMain → Lms"]
+  edx [label="Open edX\n(внешний, не входит в проект)", style=dashed]
+  subgraph cluster_docker {
+    label="Docker на компьютере"; style=dashed
+    subgraph cluster_site { label="Сайт (контейнер platform)"; style=solid
+      core [label="Ядро платформы\nкурсы, роли, тесты, оценки"]
+      wp [label="Модуль WatchProof\nплеер и отчёт преподавателю"]
+      api [label="REST API\nсписок курсов"]
+    }
+    db [label="PostgreSQL\nтом db", shape=cylinder]
+    mail [label="Mailpit\nтестовая почта"]
+    files [label="Файлы и видео\nтом data", shape=folder]
+  }
+  browser -> core [label="HTTP :8080"]
+  browser -> wp [label="отрезки просмотра"]
+  browser -> mail [label=":8025"]
+  app -> api [label="REST + токен"]
+  app -> edx [label="REST", style=dashed]
+  wp -> core [label="процент в оценки"]
+  api -> core
+  core -> db
+  wp -> db
+  core -> files
+  core -> mail [label="SMTP :1025"]
+}

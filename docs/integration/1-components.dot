@@ -1,0 +1,29 @@
+digraph G {
+  graph [rankdir=LR, dpi=130, fontname="DejaVu Sans", nodesep=0.55, ranksep=1.3, newrank=true]
+  node [shape=box, fontname="DejaVu Sans", fontsize=11, margin="0.2,0.12", width=2.5]
+  edge [fontname="DejaVu Sans", fontsize=10]
+  subgraph cluster_lms { label="LMS (ядро не меняется)"; style=dashed; margin=16
+    core [label="Курсы, роли, оценки"]
+    lti [label="Внешний инструмент LTI 1.3\n(уже есть в ядре)"]
+    lmsdb [label="БД LMS", shape=cylinder]
+  }
+  subgraph cluster_vp { label="Видеопортал (сюда идут доработки)"; style=dashed; margin=16
+    adapter [label="① LTI-адаптер"]
+    player [label="② Плеер и учёт просмотра"]
+    queue [label="③ Очередь оценок"]
+    media [label="Хранилище видео", shape=folder]
+    vpdb [label="БД портала", shape=cylinder]
+  }
+  { rank=same; core; lti; lmsdb }
+  { rank=same; adapter; queue }
+  { rank=same; player; media; vpdb }
+  core -> lti [minlen=1]
+  lmsdb -> core [dir=back]
+  lti -> adapter [label="④ запуск и выбор видео", dir=both]
+  lti -> queue [label="⑤ балл (AGS)", dir=back]
+  adapter -> player
+  player -> queue [constraint=false]
+  adapter -> vpdb [style=invis]
+  queue -> vpdb
+  player -> media
+}

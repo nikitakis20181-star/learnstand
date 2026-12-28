@@ -1,0 +1,51 @@
+# LearnStand: учебная платформа, база данных и почтовик. Доступно только с вашего компьютера.
+# Запуск: docker compose --env-file settings.env up -d
+name: learnstand
+services:
+  postgres:                                   # база данных: курсы, пользователи, оценки
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: learnstand
+      POSTGRES_USER: learnstand
+      POSTGRES_PASSWORD: local-only
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learnstand -d learnstand"]
+      interval: 5s
+      retries: 20
+  mailpit:                                    # учебный почтовик: ловит письма, наружу не отправляет
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+  platform:                                   # сама платформа
+    image: erseco/alpine-moodle:v5.3.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"        # порт компьютера : порт внутри контейнера
+    environment:
+      SITE_URL: http://localhost:${PORT:-8080}
+      DB_TYPE: pgsql
+      DB_HOST: postgres
+      DB_NAME: learnstand
+      DB_USER: learnstand
+      DB_PASS: local-only
+      MOODLE_SITENAME: LearnStand                 # без пробелов
+      MOODLE_USERNAME: admin
+      MOODLE_PASSWORD: Student-2027!          # учебный пароль, только для этого компьютера
+      MOODLE_EMAIL: admin@example.com
+      MOODLE_MAIL_NOREPLY_ADDRESS: noreply@example.com
+      SMTP_HOST: ""                           # почту подключает setup.php
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_PROTOCOL: ""
+      AUTO_UPDATE_MOODLE: "false"
+    volumes:
+      - data:/var/www/moodledata
+      - html:/var/www/html
+volumes:
+  db:
+  data:
+  html:
